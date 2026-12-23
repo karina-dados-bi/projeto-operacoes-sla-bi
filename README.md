@@ -1,39 +1,59 @@
-# Monitoramento de Operações, SLA e Custos de Manutenção
+📊 Monitoramento de Operações, SLA e Custos de Manutenção
 
-Projeto prático de Business Intelligence e Engenharia de Dados voltado para as áreas de **Operações Técnicas** e **Financeiro**, simulando o ciclo completo desde a ingestão de dados normalizados de um ERP até a visualização executiva para tomada de decisão.
+Projeto ponta a ponta de Engenharia de Dados e Business Intelligence (Python + PostgreSQL + Power BI) desenvolvido para acompanhamento de chamados operacionais, cumprimento de acordos de nível de serviço (SLA), tempo de atendimento e distribuição de custos por cliente e área de negócio.
 
----
+🎯 Objetivo do Projeto
 
-## Arquitetura da Solução
+Fornecer uma visão clara, confiável e interativa para gestores acompanharem a eficiência da operação de manutenção, identificando gargalos de atendimento, volume mensal de demandas e concentração de custos financeiros desde a ingestão dos dados brutos até a visualização executiva.
 
-1. **Ingestão Automatizada (`Python` — `pipeline_normalizado.py`):**
-   * Simulação e carga automatizada de 4 tabelas normalizadas (`tb_chamados`, `tb_clientes`, `tb_areas_negocio` e `tb_custos_manutencao`) para o banco relacional **PostgreSQL** utilizando `pandas` e `SQLAlchemy`, contendo inconsistências reais de sistema (espaços extras em strings, chaves nulas e tempos negativos).
+📈 Principais Indicadores e Insights (Visão Geral)
 
-2. **Modelagem Relacional e Tratamento (`PostgreSQL` — `consultas_negocio.sql`):**
-   * **Unificação e Limpeza (`vw_fato_chamados`):** Cruzamento das 4 tabelas via `LEFT JOIN` (preservando registros sem área atribuída), padronização textual com `TRIM`, tratamento de nulos com `COALESCE`, filtragem de anomalias (`WHERE tempo_atendimento_horas > 0`) e aplicação da regra de SLA de 24h com `CASE WHEN`.
-   * **Análise Avançada (`vw_performance_operacoes`):** Construção de View analítica utilizando **CTE (`WITH`)** e **Window Function (`RANK() OVER`)** para ranquear os maiores centros de custo por cliente.
+• Volume Total: 252 chamados registrados no período (média de 28 chamados/mês).
+• Eficiência de SLA: 83,33% dos atendimentos concluídos dentro do prazo, com 42 chamados fora do SLA.
+• Tempo de Atendimento: Tempo médio de 17,48 horas, atingindo picos máximos de 72,00 horas.
+• Impacto Financeiro: Custo total acumulado de $486,72 Mil, resultando em um ticket médio de $1,93 Mil por chamado.
+• Concentração por Cliente: A Logística Delta representa a maior fatia de custos operacionais ($0,16 Mi), seguida por Alimentos Gama ($0,13 Mi).
 
-![Consultas e Views no PostgreSQL](print_postgres.png)
+🛠️ Arquitetura, Ferramentas e Técnicas Aplicadas
 
-3. **Modelagem Dimensional e Indicadores (`Power BI` — `dashboard_operacoes.pbix`):**
-   * **Star Schema:** Relacionamento `1:*` com direção única entre a tabela dimensão `dCalendario` e a tabela fato.
-   * **Medidas DAX:** Cálculo dinâmico de **Total de Chamados**, **% SLA No Prazo**, **Tempo Médio de Atendimento (h)** e **Custo Total de Manutenção**.
 
-![Modelagem Star Schema no Power BI](print_modelo.png)
+1. Ingestão e Banco Relacional (Python + PostgreSQL)
 
----
+• Ingestão Automatizada (pipeline_normalizado.py): Carga de 4 tabelas normalizadas (tb_chamados, tb_clientes, tb_areas_negocio e tb_custos_manutencao) no PostgreSQL utilizando pandas e SQLAlchemy.
+• Tratamento e Views Analíticas (consultas_negocio.sql): Cruzamento com LEFT JOIN, limpeza textual (TRIM), tratamento de nulos (COALESCE), regra de SLA (CASE WHEN), CTEs e Window Functions (RANK() OVER) para ranquear custos por cliente.
 
-## Dashboard Executivo
+2. Modelagem, DAX e UI/UX (Power BI Desktop)
 
-Painel desenvolvido em **Dark Mode** com foco na identificação rápida de gargalos operacionais (áreas abaixo da meta de SLA) e concentração de custos por cliente.
+• Modelagem Dimensional: Relacionamento Star Schema (1:*) entre fChamados e dCalendario.
+• DAX (Data Analysis Expressions): Criação de medidas dinâmicas para KPIs principais e rótulos de referência contextuais (DIVIDE, CALCULATE, AVERAGEX, FORMAT).
+• UI/UX Design & Design System:
+	• Tema customizado via arquivo JSON (Dark Mode Executivo com paleta #38BDF8 sobre #0F1419).
+	• Cartões com rótulos de referência para contextualizar cada métrica principal.
+	• Barra lateral unificada de segmentação (Mês em blocos e Cliente) com botão interativo de limpeza de filtros via Indicadores (Bookmarks).
+	• Pílula dinâmica no cabeçalho exibindo automaticamente o intervalo de datas da base analisada.
 
-![Dashboard Executivo](print_dashboard.png)
+🧮 Principais Medidas DAX
 
----
+dax
+Custo Médio por Chamado = DIVIDE([Custo Total], [Total Chamados], 0)
 
-## Como Executar o Projeto
+Chamados Fora SLA = ROUND([Total Chamados] * (1 - [% SLA No Prazo]), 0)
 
-1. Instale as dependências Python: `pip install pandas numpy sqlalchemy psycopg2-binary`
-2. Configure sua senha do PostgreSQL no script `pipeline_normalizado.py` e execute para popular o banco `db_operacoes`.
-3. Execute as queries do arquivo `consultas_negocio.sql` no **pgAdmin 4** para gerar as Views analíticas.
-4. Abra o arquivo `dashboard_operacoes.pbix` no **Power BI Desktop** e atualize a fonte de dados conectada ao servidor local (`localhost`).
+Média Chamados Mês = AVERAGEX(VALUES(dCalendario[Mês]), [Total Chamados])
+
+Período Base = 
+"Período: " & FORMAT(MIN(fChamados[data_chamado]), "mmm/yy") & " a " & FORMAT(MAX(fChamados[data_chamado]), "mmm/yy")
+Use o código com cuidado.
+
+📂 Estrutura do Repositório
+
+• pipeline_normalizado.py — Script Python de ingestão das tabelas normalizadas no PostgreSQL.
+• consultas_negocio.sql — Queries SQL e Views analíticas (LEFT JOIN, CTEs e Window Functions).
+• dashboard_operacoes.pbix — Arquivo principal do projeto no Power BI.
+• tema_executivo_dark.json — Arquivo de tema JSON utilizado na padronização visual.
+• Template_Executivo_Dark.pbit — Template reutilizável estruturado a partir deste projeto.
+
+🚀 Como Executar e Visualizar
+
+1. Banco de Dados: Execute pipeline_normalizado.py (pip install pandas numpy sqlalchemy psycopg2-binary) para popular o PostgreSQL e rode consultas_negocio.sql no pgAdmin 4.
+2. Dashboard: Faça o download do arquivo dashboard_operacoes.pbix, abra no Power BI Desktop para interagir imediatamente com os dados em cache (usando os filtros laterais ou o botão de redefinição), ou conecte ao PostgreSQL local (localhost) para atualizar a base.
